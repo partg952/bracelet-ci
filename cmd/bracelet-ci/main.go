@@ -364,7 +364,7 @@ var upCmd = &cobra.Command{
 			return fmt.Errorf("failed to open db-service log: %w", err)
 		}
 
-		dbSvc := exec.Command("/home/parthsharma/bracelet-cicd/cmd/bracelet-DB-service/bracelet-DB-service", "start")
+		dbSvc := exec.Command("/home/parthsharma/bracelet-cicd/bin/bracelet-db-service", "start")
 		dbSvc.Env = append(os.Environ(), "GODOTENV_PATH="+envPath)
 		dbSvc.Stdout = logFile
 		dbSvc.Stderr = logFile

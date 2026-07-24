@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
@@ -64,9 +65,21 @@ func projectIdForJobEvent(database *dbpkg.DBInstance, job models.Job) string {
 func runServer(port string) {
 	godotenv.Load(envFilePath())
 
-	dbInstance, err := dbpkg.New(os.Getenv("DATABASE_URL"))
+	dbURL := os.Getenv("DATABASE_URL")
+	var dbInstance dbpkg.DBInstance
+	var err error
+
+	for i := range 10 {
+		dbInstance, err = dbpkg.New(dbURL)
+		if err == nil {
+			break
+		}
+		wait := time.Duration(i+1) * 2 * time.Second
+		log.Printf("[bracelet-db-service] postgres not ready, retrying in %s... (%d/10)", wait, i+1)
+		time.Sleep(wait)
+	}
 	if err != nil {
-		log.Fatalf("Database connection failed: %v", err)
+		log.Fatalf("Database connection failed after retries: %v", err)
 	}
 	defer dbInstance.Conn.Close()
 
