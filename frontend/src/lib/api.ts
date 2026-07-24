@@ -8,7 +8,7 @@ import type {
   JobLog,
 } from './types'
 
-const BASE = '/api'
+const BASE = 'http://localhost:8081'
 
 // ─── Core transport ───────────────────────────────────────────────────────────
 
@@ -25,7 +25,8 @@ async function event<T>(payload: RawEvent): Promise<T> {
   }
 
   const text = await res.text()
-  return text ? (JSON.parse(text) as T) : (null as unknown as T)
+  if (!text || text === 'null') return null as unknown as T
+  return JSON.parse(text) as T
 }
 
 // ─── User ─────────────────────────────────────────────────────────────────────

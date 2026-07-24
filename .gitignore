@@ -11,6 +11,7 @@
 *.hex
 /bin/
 /sbin/
+cmd/bracelet-ci/frontend_dist/
 
 # Test binary, built with `go test -c`
 *.test

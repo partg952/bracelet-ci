@@ -35,9 +35,9 @@ type Worker struct {
 type Status string
 
 const (
-	Running Status = "Running"
-	Failed  Status = "Failed"
-	Passed  Status = "Passed"
+	Running Status = "running"
+	Failed  Status = "failed"
+	Passed  Status = "passed"
 )
 
 type JobDetails struct {
