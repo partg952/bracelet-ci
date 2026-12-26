@@ -1,0 +1,67 @@
+# BraceletCI, host side: Redis, Postgres, the DB service and the API.
+#
+# The worker is deliberately not a service here. It belongs on the machines
+# that build jobs, and it needs the Docker socket; docs/docker.md has the
+# one-liner for running it elsewhere.
+#
+# Secrets come from a .env file next to this file. `bracelet-ci init` writes
+# one to ~/.bracelet-ci/.env with the same names, so:
+#   cp ~/.bracelet-ci/.env .
+# then: docker compose up -d --build
+name: braceletci
+
+x-app: &app
+  build:
+    context: .
+    target: app
+  image: ${BRACELET_IMAGE:-braceletci:local}
+
+services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD is required}"]
+    ports: ["6379:6379"]
+    volumes: ["redisdata:/data"]
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: bracelet
+      POSTGRES_USER: bracelet
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    ports: ["5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bracelet -d bracelet"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  db-service:
+    <<: *app
+    command: ["bracelet-db-service", "start"]
+    environment:
+      DATABASE_URL: postgres://bracelet:${POSTGRES_PASSWORD}@postgres:5432/bracelet?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports: ["8081:8081"]
+    restart: unless-stopped
+
+  api:
+    <<: *app
+    command: ["bracelet-ci", "serve"]
+    environment:
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      WORKER_TOKEN: ${WORKER_TOKEN:?WORKER_TOKEN is required}
+      DB_SERVICE_URL: http://db-service:8081
+    depends_on: [redis, db-service]
+    ports: ["8080:8080"]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:
