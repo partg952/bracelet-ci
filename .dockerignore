@@ -1,0 +1,9 @@
+.git
+.gitignore
+**/node_modules
+frontend/dist
+cmd/bracelet-ci/frontend_dist
+bin
+*.md
+.env
+docker-compose*.yml
