@@ -143,7 +143,11 @@ var upCmd = &cobra.Command{
 			return fmt.Errorf("failed to open db-service log: %w", err)
 		}
 
-		dbSvc := exec.Command("/home/parthsharma/bracelet-cicd/bin/bracelet-db-service", "start")
+		dbSvcPath, resolveErr := resolveDBServicePath()
+		if resolveErr != nil {
+			return resolveErr
+		}
+		dbSvc := exec.Command(dbSvcPath, "start")
 		dbSvc.Env = append(os.Environ(), "GODOTENV_PATH="+envPath)
 		dbSvc.Stdout = logFile
 		dbSvc.Stderr = logFile
@@ -206,6 +210,18 @@ var downCmd = &cobra.Command{
 	},
 }
 
+var serveCmd = &cobra.Command{
+	Use:   "serve",
+	Short: "Run only the webhook and dashboard server",
+	Long: "Run the webhook and dashboard server on :8080 and nothing else.\n\n" +
+		"Unlike `up`, this does not start Redis, Postgres or the DB service: it expects\n" +
+		"them to already be running, which is how the container image is used.",
+	RunE: func(cmd *cobra.Command, args []string) error {
+		server.Run()
+		return nil
+	},
+}
+
 var statusCmd = &cobra.Command{
 	Use:   "status",
 	Short: "Show status of braceletCI services",
@@ -229,7 +245,7 @@ var statusCmd = &cobra.Command{
 
 func Execute() {
 	upCmd.Flags().String("host", "localhost", "Public IP or hostname of this server (used by remote workers)")
-	rootCmd.AddCommand(initCmd, upCmd, downCmd, statusCmd)
+	rootCmd.AddCommand(initCmd, upCmd, downCmd, statusCmd, serveCmd)
 	if err := rootCmd.Execute(); err != nil {
 		os.Exit(1)
 	}
