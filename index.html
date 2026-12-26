@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>BraceletCI: self-hosted CI in Go</title>
+<meta name="description" content="A self-hosted CI server in Go: GitHub webhooks, a Redis job queue, stateless workers that run every pipeline in Docker, and a dashboard that updates while the job runs.">
+<link rel="icon" href="mark-ink-32.png" sizes="32x32">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f5eee1">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BraceletCI">
+<meta property="og:title" content="BraceletCI: self-hosted CI in Go">
+<meta property="og:description" content="GitHub webhooks, a Redis job queue, stateless workers running every pipeline in Docker, and a dashboard that updates while the job runs.">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="BraceletCI: self-hosted CI in Go">
+<meta name="twitter:description" content="GitHub webhooks, a Redis job queue, stateless workers running every pipeline in Docker, and a dashboard that updates while the job runs.">
+<link rel="stylesheet" href="paper.css">
+<script>document.documentElement.className+=' js'</script>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="index.html"><img src="mark-ink-180.png" alt="">BraceletCI</a>
+    <nav>
+      <a href="docs.html">Docs</a>
+      <a href="https://github.com/partg952/bracelet-ci">GitHub</a>
+    </nav>
+  </div>
+  <div class="tear from-paper nav-tear grain-fill coarse"></div>
+</header>
+
+<main>
+<section class="hero">
+  <div class="wrap">
+    <span class="pill">self-hosted</span>
+    <h1>Bracelet<span class="ci">CI</span></h1>
+    <p class="sub">A CI server you run yourself, in Go. A push lands on a webhook, the job id goes into a Redis queue, and a stateless worker runs the pipeline in a container. Postgres keeps the record, and the dashboard moves while the job does.</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="docs.html#run-it">Run it</a>
+      <a class="btn btn-ghost" href="https://github.com/partg952/bracelet-ci/releases/tag/v0.1.0">v0.1.0</a>
+      <a class="btn btn-ghost" href="https://github.com/partg952/bracelet-ci">GitHub</a>
+    </div>
+    <p class="hero-meta">Docker Compose &middot; Go 1.25 &middot; Redis, PostgreSQL &middot; <a href="https://github.com/partg952/bracelet-ci/releases/tag/v0.1.0">release v0.1.0</a></p>
+    <div class="cmdwrap" id="install">
+      <p class="cmd-label">Run it with Docker Compose</p>
+      <pre class="cmd"><code id="install-cmd" data-cmd="git clone https://github.com/partg952/bracelet-ci &amp;&amp; cd bracelet-ci &amp;&amp; printf &#x27;WORKER_TOKEN=%s\nREDIS_PASSWORD=%s\nPOSTGRES_PASSWORD=%s\n&#x27; $(openssl rand -hex 32) $(openssl rand -hex 24) $(openssl rand -hex 16) &gt; .env &amp;&amp; docker compose up -d --build">git clone https://github.com/partg952/bracelet-ci &amp;&amp; cd bracelet-ci &amp;&amp; printf &#x27;WORKER_TOKEN=%s\nREDIS_PASSWORD=%s\nPOSTGRES_PASSWORD=%s\n&#x27; $(openssl rand -hex 32) $(openssl rand -hex 24) $(openssl rand -hex 16) &gt; .env &amp;&amp; docker compose up -d --build</code></pre>
+      <button type="button" class="copy" id="copy-run">Copy</button>
+    </div>
+    <p class="hero-meta">No Docker? <a href="https://github.com/partg952/bracelet-ci/releases/tag/v0.1.0">v0.1.0 tarballs</a> for linux x86_64 and arm64 &middot; <a href="docs.html#run-it">the binaries</a></p>
+  </div>
+</section>
+
+<section class="shot reveal">
+  <div class="wrap">
+    <div class="sheet panel diagram-panel">
+      <span class="tape tl"></span><span class="tape tr"></span>
+      <svg class="diagram" viewBox="0 0 1000 366" role="img" aria-label="A GitHub push reaches the API service on port 8080, which creates the job through the DB service and pushes its id into a Redis list. A worker pops the id, runs the pipeline in a container, and writes status and logs back through the DB service, which stores them in PostgreSQL and streams them to the dashboard.">
+        <rect class="d-frame" x="2" y="16" width="996" height="348" rx="16"/>
+        <text class="d-cap" x="20" y="42">YOUR SERVER</text>
+
+        <rect class="d-node" x="10" y="56" width="160" height="80" rx="12"/>
+        <text class="d-title" x="90" y="93" text-anchor="middle">GitHub</text>
+        <text class="d-sub" x="90" y="114" text-anchor="middle">push event</text>
+
+        <rect class="d-node" x="240" y="56" width="180" height="80" rx="12"/>
+        <text class="d-title" x="330" y="93" text-anchor="middle">API service</text>
+        <text class="d-sub" x="330" y="114" text-anchor="middle">:8080</text>
+
+        <rect class="d-node" x="490" y="56" width="180" height="80" rx="12"/>
+        <text class="d-title" x="580" y="93" text-anchor="middle">Redis</text>
+        <text class="d-sub" x="580" y="114" text-anchor="middle">job_queue</text>
+
+        <rect class="d-node" x="740" y="56" width="180" height="80" rx="12"/>
+        <text class="d-title" x="830" y="93" text-anchor="middle">worker</text>
+        <text class="d-sub" x="830" y="114" text-anchor="middle">stateless</text>
+
+        <rect class="d-node" x="10" y="236" width="160" height="80" rx="12"/>
+        <text class="d-title" x="90" y="273" text-anchor="middle">dashboard</text>
+        <text class="d-sub" x="90" y="294" text-anchor="middle">live over SSE</text>
+
+        <rect class="d-node d-accent" x="240" y="236" width="180" height="80" rx="12"/>
+        <text class="d-title" x="330" y="273" text-anchor="middle">DB service</text>
+        <text class="d-sub" x="330" y="294" text-anchor="middle">:8081</text>
+
+        <rect class="d-node" x="490" y="236" width="180" height="80" rx="12"/>
+        <text class="d-title" x="580" y="273" text-anchor="middle">PostgreSQL</text>
+        <text class="d-sub" x="580" y="294" text-anchor="middle">jobs, logs, projects</text>
+
+        <rect class="d-node" x="740" y="236" width="180" height="80" rx="12"/>
+        <text class="d-title" x="830" y="273" text-anchor="middle">docker</text>
+        <text class="d-sub" x="830" y="294" text-anchor="middle">one run per job</text>
+
+        <path class="d-link" d="M170 96h60"/><path class="d-head" d="M238 96l-11-5.5v11z"/>
+        <text class="d-mono" x="205" y="86" text-anchor="middle">push</text>
+
+        <path class="d-link" d="M420 96h60"/><path class="d-head" d="M488 96l-11-5.5v11z"/>
+        <text class="d-mono" x="455" y="86" text-anchor="middle">LPUSH</text>
+
+        <path class="d-link" d="M670 96h60"/><path class="d-head" d="M738 96l-11-5.5v11z"/>
+        <text class="d-mono" x="705" y="86" text-anchor="middle">BRPOP</text>
+
+        <path class="d-link" d="M330 136v96"/><path class="d-head" d="M330 234l-5.5-11h11z"/>
+        <text class="d-mono" x="342" y="190">create job</text>
+
+        <path class="d-link" d="M790 136v50H430v46"/><path class="d-head" d="M430 234l-5.5-11h11z"/>
+        <text class="d-mono" x="610" y="176" text-anchor="middle">status and logs</text>
+
+        <path class="d-link" d="M840 136v96"/><path class="d-head" d="M840 234l-5.5-11h11z"/>
+        <text class="d-mono" x="852" y="190">docker run</text>
+
+        <path class="d-link" d="M420 276h60"/><path class="d-head" d="M488 276l-11-5.5v11z"/>
+        <text class="d-mono" x="455" y="266" text-anchor="middle">SQL</text>
+
+        <path class="d-link" d="M240 276h-60"/><path class="d-head" d="M178 276l11-5.5v11z"/>
+        <text class="d-mono" x="205" y="266" text-anchor="middle">SSE</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section class="features">
+  <div class="wrap">
+    <p class="eyebrow reveal">What it does</p>
+    <h2 class="reveal">A push becomes a job, a log and a status, without anything sitting in a loop between them.</h2>
+    <div class="grid reveal">
+      <div class="card">
+        <div class="glyph"><svg viewBox="0 0 24 24"><path d="M12 3.5v9"/><path d="M12 12.5l-4.6 4.6"/><path d="M12 12.5l4.6 4.6"/></svg></div>
+        <h3>Push to trigger</h3>
+        <p>GitHub posts the push to <code>/webhook</code>. The API reads the clone URL and the commit SHA, asks the DB service which project owns that repo, and creates the job.</p>
+      </div>
+      <div class="card">
+        <div class="glyph"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="4" rx="1.3"/><rect x="3.5" y="10" width="17" height="4" rx="1.3"/><rect x="3.5" y="15.5" width="17" height="4" rx="1.3"/></svg></div>
+        <h3>One queue, many workers</h3>
+        <p>Job ids go into a Redis list and workers block on <code>BRPOP</code>. A second worker is another process on another machine, pointed at the same API, and nothing else changes.</p>
+      </div>
+      <div class="card">
+        <div class="glyph"><svg viewBox="0 0 24 24"><path d="M4 7.5l8-4 8 4v9l-8 4-8-4z"/><path d="M4 7.5l8 4 8-4"/><path d="M12 11.5v9"/></svg></div>
+        <h3>A container per run</h3>
+        <p>The worker clones at the pushed SHA, then runs each job from <code>.braceletci.yml</code> with <code>docker run --rm</code>, the checkout mounted at <code>/workspace</code>.</p>
+      </div>
+      <div class="card">
+        <div class="glyph"><svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 0 1 13-5.1"/><path d="M19.5 12a7.5 7.5 0 0 1-13 5.1"/><path d="M17.5 3.5v3.6h-3.6"/><path d="M6.5 20.5v-3.6h3.6"/></svg></div>
+        <h3>Live, without polling</h3>
+        <p>Logs flush every ten seconds and the DB service pushes every write down an SSE stream, so the job table and the log panel move while the build is still running.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="how">
+  <div class="tear from-paper"></div>
+  <div class="wrap">
+    <p class="eyebrow reveal">How it works</p>
+    <h2 class="reveal">One owner for the database, and a queue in the middle so nothing waits on anything.</h2>
+    <p class="how-line reveal">The API never opens Postgres and neither does the worker. Every read and every write is an event posted to the DB service, which holds the only connection pool and turns each one into SQL.</p>
+    <div class="flow reveal">
+      <div class="step">
+        <span class="n">01</span>
+        <div>
+          <h4>The push arrives</h4>
+          <p><code>POST /webhook</code> takes a GitHub push, JSON or form-encoded, and ignores every event that is not a push.</p>
+        </div>
+      </div>
+      <div class="step">
+        <span class="n">02</span>
+        <div>
+          <h4>The job is created</h4>
+          <p>The API sends a create event for a job with a fresh UUID, the repo URL and the commit SHA. The DB service writes the row.</p>
+        </div>
+      </div>
+      <div class="step">
+        <span class="n">03</span>
+        <div>
+          <h4>Its id goes in the queue</h4>
+          <p>The same job id is pushed onto the <code>job_queue</code> list in Redis. The webhook returns as soon as that lands.</p>
+        </div>
+      </div>
+      <div class="step">
+        <span class="n">04</span>
+        <div>
+          <h4>A worker takes it</h4>
+          <p>Workers block on <code>BRPOP</code>. The one that gets the id marks the job running and starts a heartbeat key with a 90 second TTL, refreshed every 30.</p>
+        </div>
+      </div>
+      <div class="step">
+        <span class="n">05</span>
+        <div>
+          <h4>The pipeline runs</h4>
+          <p>The repo is cloned at that SHA, <code>.braceletci.yml</code> is parsed, and each job runs in its image under <code>set -e</code>. The first failure stops the run.</p>
+        </div>
+      </div>
+      <div class="step">
+        <span class="n">06</span>
+        <div>
+          <h4>Everything is written down</h4>
+          <p>Output is batched and flushed as log rows, the final status is written, and each write is published to the project's SSE channel as it happens.</p>
+        </div>
+      </div>
+    </div>
+    <div class="chips reveal">
+      <span class="chip">no scheduler</span>
+      <span class="chip">stateless workers</span>
+      <span class="chip">one database owner</span>
+      <span class="chip">events in, SQL out</span>
+    </div>
+  </div>
+</section>
+
+<section class="config">
+  <div class="tear from-kraft"></div>
+  <div class="wrap">
+    <p class="eyebrow reveal">The pipeline file</p>
+    <h2 class="reveal">One file at the root of the repo, read from the checkout on every run.</h2>
+    <div class="codegrid reveal">
+      <div class="slip"><pre class="file"><span class="c"># .braceletci.yml</span>
+version: "1"
+
+jobs:
+  build:
+    image: golang:1.25
+    steps:
+      - run: go build ./...
+
+  test:
+    image: golang:1.25
+    steps:
+      - run: go vet ./...
+      - run: go test ./...</pre></div>
+      <div class="notes">
+        <div class="note-item">
+          <h4>Jobs run in name order</h4>
+          <p>The map is sorted before anything starts, so <code>build</code> runs before <code>test</code> whatever order they are written in.</p>
+        </div>
+        <div class="note-item">
+          <h4>Steps stop at the first failure</h4>
+          <p>All of a job's steps go into one shell with <code>set -e</code> in front. A non-zero exit fails the job, and the jobs after it do not run.</p>
+        </div>
+        <div class="note-item">
+          <h4>The image is the one you name</h4>
+          <p>There is no Dockerfile build step: the job runs inside the image on its <code>image</code> line, with the clone at <code>/workspace</code> and that as the working directory.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="tear from-paper"></div>
+  <div class="wrap foot">
+    <span>BraceletCI &middot; Parth Sharma</span>
+    <nav>
+      <a href="docs.html">Docs</a>
+      <a href="https://github.com/partg952/bracelet-ci">GitHub</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="paper.js"></script>
+</body></html>

@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>BraceletCI docs: build, run, architecture</title>
+<meta name="description" content="Build BraceletCI from source, run it, register a worker, and read the parts underneath: the pipeline file, the event API, live updates and the data model.">
+<link rel="icon" href="mark-ink-32.png" sizes="32x32">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f5eee1">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="BraceletCI">
+<meta property="og:title" content="BraceletCI docs">
+<meta property="og:description" content="Build it, run it, and a look at the parts underneath.">
+<link rel="stylesheet" href="paper.css">
+<script>document.documentElement.className+=' js'</script>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="index.html"><img src="mark-ink-180.png" alt="">BraceletCI</a>
+    <nav>
+      <a href="docs.html">Docs</a>
+      <a href="https://github.com/partg952/bracelet-ci">GitHub</a>
+    </nav>
+  </div>
+  <div class="tear from-paper nav-tear grain-fill coarse"></div>
+</header>
+
+<div class="doc">
+
+<h1>Docs</h1>
+<p class="lede">Run it, build it, and a look at the parts underneath. Everything here is read from the source in <a href="https://github.com/partg952/bracelet-ci">partg952/bracelet-ci</a>.</p>
+
+<div class="toc">
+  <p>On this page</p>
+  <ol>
+    <li><a href="#run-it">Run it</a></li>
+    <li><a href="#build">Build from source</a></li>
+    <li><a href="#run">First run</a></li>
+    <li><a href="#workers">Workers</a></li>
+    <li><a href="#projects">Projects and webhooks</a></li>
+    <li><a href="#pipeline">The pipeline file</a></li>
+    <li><a href="#architecture">Architecture</a></li>
+    <li><a href="#events">The event API</a></li>
+    <li><a href="#live">Live updates</a></li>
+    <li><a href="#data">Data model</a></li>
+    <li><a href="#status">Status</a></li>
+  </ol>
+</div>
+
+<h2 id="run-it">Run it</h2>
+
+<p>The host side runs as containers: redis, postgres, the DB service and the API. The dashboard is compiled into the API binary, so there is no separate web server and no static files to serve. All you need is Docker with Compose v2.</p>
+
+<div class="buildblock">
+<pre><code id="run-cmd" data-cmd="git clone https://github.com/partg952/bracelet-ci &amp;&amp; cd bracelet-ci &amp;&amp; printf &#x27;WORKER_TOKEN=%s\nREDIS_PASSWORD=%s\nPOSTGRES_PASSWORD=%s\n&#x27; $(openssl rand -hex 32) $(openssl rand -hex 24) $(openssl rand -hex 16) &gt; .env &amp;&amp; docker compose up -d --build">git clone https://github.com/partg952/bracelet-ci &amp;&amp; cd bracelet-ci &amp;&amp; printf &#x27;WORKER_TOKEN=%s\nREDIS_PASSWORD=%s\nPOSTGRES_PASSWORD=%s\n&#x27; $(openssl rand -hex 32) $(openssl rand -hex 24) $(openssl rand -hex 16) &gt; .env &amp;&amp; docker compose up -d --build</code></pre>
+<button type="button" class="copy" id="copy-run">Copy</button>
+</div>
+
+<p>That clones the repository, writes the three secrets the compose file asks for into <code>.env</code>, and starts the stack. Then open <a href="http://localhost:8080">localhost:8080</a>; the dashboard is served there and the webhook endpoint is <code>POST /webhook</code> on the same port.</p>
+
+<h3>What the containers are</h3>
+<table>
+<tr><td>api</td><td><code>bracelet-ci serve</code> on <code>:8080</code>. Webhooks, worker registration, and the dashboard.</td></tr>
+<tr><td>db-service</td><td><code>bracelet-db-service start</code> on <code>:8081</code>. The only process holding a Postgres connection.</td></tr>
+<tr><td>postgres</td><td><code>:5432</code>. Users, projects, jobs and job logs. The DB service creates the tables on first start.</td></tr>
+<tr><td>redis</td><td><code>:6379</code>. The <code>job_queue</code> list and the per-job heartbeat keys.</td></tr>
+</table>
+
+<p>Port 8081 has to be reachable from the browser you use, not just from inside the network: the dashboard calls the DB service at <code>http://localhost:8081</code> directly, and the DB service only allows the origin <code>http://localhost:8080</code>.</p>
+
+<h3>No Docker on the machine</h3>
+
+<p>The <a href="https://github.com/partg952/bracelet-ci/releases/tag/v0.1.0">v0.1.0 release</a> has tarballs for linux x86_64 and arm64, each one holding <code>bracelet-ci</code>, <code>bracelet-db-service</code> and <code>bracelet-worker</code>, with a <code>SHA256SUMS</code> beside them. Unpack one, run <code>bracelet-ci init</code>, then <code>bracelet-ci up</code>. That path starts Redis and Postgres from the bundled compose file and launches the DB service itself.</p>
+
+<h2 id="build">Build from source</h2>
+
+<p>Three binaries come out of one module: <code>bracelet-ci</code> is the API and the dashboard, <code>bracelet-db-service</code> owns PostgreSQL, and <code>bracelet-worker</code> runs jobs. Build from source if you want to change something; the containers above and the release tarballs are the shorter route if you just want it running.</p>
+
+<h3>What you need</h3>
+<ul>
+<li>Go 1.25 or newer. That is what <code>go.mod</code> declares, so anything older refuses the module.</li>
+<li>Docker, with the daemon running and usable by the user who starts the worker. Jobs are <code>docker run</code> processes, not an API client.</li>
+<li><code>git</code> on the worker's <code>PATH</code>. The worker shells out to <code>git clone</code> and <code>git checkout</code>.</li>
+<li>Redis 7 and PostgreSQL 16. The bundled compose file runs <code>redis:7-alpine</code> and <code>postgres:16-alpine</code> for you.</li>
+<li>Docker Compose v2, because <code>bracelet-ci up</code> calls <code>docker compose</code>.</li>
+<li>Node and npm only if you want to build the real dashboard. The Go build embeds whatever is in <code>cmd/bracelet-ci/frontend_dist</code>, and that directory is gitignored.</li>
+</ul>
+
+<h3>The three binaries</h3>
+
+<p>From a fresh clone, one line makes the directory the embed needs and builds all three. The copy button writes it as a single line, so it pastes and runs as one command:</p>
+
+<div class="buildblock">
+<pre><code id="build-cmd" data-cmd="git clone https://github.com/partg952/bracelet-ci &amp;&amp; cd bracelet-ci &amp;&amp; mkdir -p cmd/bracelet-ci/frontend_dist &amp;&amp; touch cmd/bracelet-ci/frontend_dist/index.html &amp;&amp; go build -o bin/bracelet-ci ./cmd/bracelet-ci &amp;&amp; go build -o bin/bracelet-worker ./cmd/bracelet-worker &amp;&amp; go build -o bin/bracelet-db-service ./cmd/bracelet-DB-service">git clone https://github.com/partg952/bracelet-ci &amp;&amp; cd bracelet-ci &amp;&amp; mkdir -p cmd/bracelet-ci/frontend_dist &amp;&amp; touch cmd/bracelet-ci/frontend_dist/index.html &amp;&amp; go build -o bin/bracelet-ci ./cmd/bracelet-ci &amp;&amp; go build -o bin/bracelet-worker ./cmd/bracelet-worker &amp;&amp; go build -o bin/bracelet-db-service ./cmd/bracelet-DB-service</code></pre>
+<button type="button" class="copy" id="copy-btn">Copy</button>
+</div>
+
+<p>The first build downloads the module graph, so it needs network. The <code>touch</code> is not decoration: <code>cmd/bracelet-ci</code> embeds <code>frontend_dist</code> with <code>go:embed</code>, and the directory is in <code>.gitignore</code>, so without it the compile fails with <code>pattern frontend_dist: no matching files found</code>. A placeholder <code>index.html</code> satisfies the embed and leaves you with a blank page until the real dashboard is built.</p>
+
+<h3>How <code>up</code> finds the DB service</h3>
+
+<p><code>bracelet-ci up</code> starts the DB service by looking for it in this order: <code>$BRACELET_DB_SERVICE_BIN</code> if it is set, then a <code>bracelet-db-service</code> sitting next to the <code>bracelet-ci</code> binary, then the same name on <code>PATH</code>, then the old absolute path <code>/home/parthsharma/bracelet-cicd/bin/bracelet-db-service</code>. A build in <code>bin/</code> works as it is, an install on <code>PATH</code> works, and a setup that already pointed at the old path keeps working.</p>
+
+<h3>The real dashboard</h3>
+
+<pre><code>cd frontend
+npm install
+npm run build
+cp -r dist/. ../cmd/bracelet-ci/frontend_dist/
+cd .. &amp;&amp; go build -o bin/bracelet-ci ./cmd/bracelet-ci</code></pre>
+
+<p>Vite writes to <code>frontend/dist</code>, and the embed reads <code>cmd/bracelet-ci/frontend_dist</code>, so the copy is the step that puts the dashboard inside the binary. Rebuild <code>bracelet-ci</code> after it.</p>
+
+<h2 id="run">First run</h2>
+
+<p>Two commands, then the dashboard is at <code>http://localhost:8080</code>.</p>
+
+<pre><code>./bin/bracelet-ci init
+./bin/bracelet-ci up</code></pre>
+
+<h3>What init writes</h3>
+
+<p><code>init</code> generates three secrets and writes all of it to <code>~/.bracelet-ci</code>:</p>
+
+<table>
+<tr><td>.env</td><td>A 32-byte worker token, a 24-byte Redis password and a 16-byte Postgres password, with <code>REDIS_URL</code> and <code>DATABASE_URL</code> built from them. Written <code>0600</code>.</td></tr>
+<tr><td>docker-compose.yml</td><td>Redis and Postgres, embedded in the binary and unpacked here so <code>up</code> can run it.</td></tr>
+<tr><td>config.yaml</td><td>The same secrets as YAML, <code>0600</code>. The worker token in it is the one you give a worker.</td></tr>
+</table>
+
+<p>Run it again and it prints the paths it already has rather than overwriting them.</p>
+
+<h3>What up does</h3>
+
+<ul>
+<li>Runs <code>docker compose --env-file ~/.bracelet-ci/.env -f ~/.bracelet-ci/docker-compose.yml up -d</code> for Redis and Postgres.</li>
+<li>Starts <code>bracelet-db-service</code> as a child process, with its output going to <code>~/.bracelet-ci/db-service.log</code> and its pid to <code>db-service.pid</code>. If it exits, the CLI exits too.</li>
+<li>Runs the API and webhook server in the foreground on <code>:8080</code>, serving the embedded dashboard and the webhook.</li>
+</ul>
+
+<p><code>bracelet-ci down</code> stops the DB service and brings the compose stack down. <code>bracelet-ci status</code> prints the DB service pid and the compose status.</p>
+
+<p class="note">Passing <code>--host</code> to <code>up</code> rewrites <code>SERVER_HOST</code> in the env file. A worker that registers from another machine gets its Redis and DB service addresses built from the host it reached, so that is the setting that makes a remote worker work.</p>
+
+<h2 id="workers">Workers</h2>
+
+<p>A worker registers once with the API, then polls Redis for the rest of its life.</p>
+
+<pre><code>./bin/bracelet-worker init http://localhost:8080 &lt;WORKER_TOKEN&gt;
+./bin/bracelet-worker start</code></pre>
+
+<p><code>init</code> posts the token to <code>POST /worker/register</code> and gets back the Redis URL and the DB service URL, built from the host the request arrived on. It saves both to <code>~/.bracelet-worker/config.yaml</code>, <code>0600</code>. <code>start</code> loads that file, connects to Redis and blocks on <code>BRPOP</code> against <code>job_queue</code> with no timeout.</p>
+
+<p>To add a second worker, run the same two commands on the other machine with the same token. Workers hold no state between jobs: they read the job id, fetch the job from the DB service, clone, run, write back, and go round again.</p>
+
+<h3>Heartbeats</h3>
+
+<p>While a job runs, the worker keeps <code>heartbeat:&lt;job_id&gt;</code> in Redis with a 90 second TTL and refreshes it every 30 seconds. The key is deleted when the job finishes. The API subscribes to Redis's expired-key events and pushes the job id back onto <code>job_queue</code> when one expires, which is how a job whose worker died gets picked up again.</p>
+
+<p class="note">That watcher only fires if Redis publishes keyspace events, and the bundled compose file starts Redis with just <code>--requirepass</code>. Add <code>--notify-keyspace-events Ex</code> to the redis command in <code>~/.bracelet-ci/docker-compose.yml</code> to turn requeueing on. Without it, a dead worker's job stays <code>running</code>.</p>
+
+<h2 id="projects">Projects and webhooks</h2>
+
+<p>Register at <code>/register</code>, then create a project: a name and the repository URL. The URL is the join: a push carries <code>repository.clone_url</code>, and the API asks the DB service which project has that URL.</p>
+
+<p>In the repository's GitHub settings, add a webhook:</p>
+
+<table>
+<tr><td>Payload URL</td><td><code>http://&lt;your-host&gt;:8080/webhook</code></td></tr>
+<tr><td>Content type</td><td><code>application/json</code>. The form-encoded body GitHub can send instead is parsed too.</td></tr>
+<tr><td>Events</td><td>Just the push event. Every other event is acknowledged and dropped.</td></tr>
+</table>
+
+<p class="note">If no project matches the clone URL, the job is still created and still runs, but with no project, so it never appears in the dashboard and its writes are not streamed to anyone. The clone URL has to match the project exactly.</p>
+
+<h2 id="pipeline">The pipeline file</h2>
+
+<p>Every run reads <code>.braceletci.yml</code> from the root of the checkout.</p>
+
+<pre><code>version: "1"
+
+jobs:
+  build:
+    image: golang:1.25
+    steps:
+      - run: go build ./...
+
+  test:
+    image: golang:1.25
+    steps:
+      - run: go vet ./...
+      - run: go test ./...</code></pre>
+
+<table>
+<tr><td>version</td><td>A string. Read and carried in the parsed struct, not enforced: there is one schema.</td></tr>
+<tr><td>jobs</td><td>A map from job name to a job. Sorted by name before anything runs, so the file's order does not matter.</td></tr>
+<tr><td>image</td><td>Required. The container image the job runs in. There is no Dockerfile build step.</td></tr>
+<tr><td>steps</td><td>Required, at least one. Each step is a <code>run</code> line, and a step with an empty command fails the job.</td></tr>
+</table>
+
+<h3>How a job executes</h3>
+
+<ul>
+<li>The worker clones the repository into a fresh temporary directory and checks out the commit SHA from the push.</li>
+<li>All of a job's steps go into one shell: <code>set -e</code>, then the commands in order. One <code>docker run --rm</code> per job, with the checkout mounted at <code>/workspace</code> and that as the working directory.</li>
+<li>The first non-zero exit fails the job and stops the run. Jobs after it do not start.</li>
+<li>The checkout directory is the same for every job in that run, so a file one job writes is there for the next one.</li>
+<li>Each job gets a fresh container but no caching, no artifacts and no services. Whatever the image has is what the job has.</li>
+<li>There is no timeout of its own: a job runs until its container exits.</li>
+</ul>
+
+<h2 id="architecture">Architecture</h2>
+
+<div class="sheet panel diagram-panel">
+  <span class="tape tl"></span><span class="tape tr"></span>
+  <figure>
+  <a href="arch-ink.png" target="_blank" rel="noopener"><img src="arch-ink.png" alt="BraceletCI architecture: GitHub push events reach the API server, which creates a job record in the DB service and pushes job ids into the Redis job queue. Workers poll the queue, run the tests, and update the DB service, which writes to Postgres and streams updates to the client."></a>
+  <figcaption>The diagram in the repository, <code>docs/assets/braceletci-architecture.png</code>. <a href="arch-ink.png" target="_blank" rel="noopener">Open it full size</a></figcaption>
+  </figure>
+</div>
+
+<table>
+<tr><td>:8080</td><td><code>bracelet-ci</code>. <code>POST /webhook</code>, <code>POST /worker/register</code>, and the embedded dashboard on every other path.</td></tr>
+<tr><td>:8081</td><td><code>bracelet-db-service</code>. <code>POST /event</code> for every read and write, <code>GET /stream</code> for the SSE feed. The only process holding a Postgres connection.</td></tr>
+<tr><td>:6379</td><td>Redis. The <code>job_queue</code> list and the per-job heartbeat keys.</td></tr>
+<tr><td>:5432</td><td>PostgreSQL. Users, projects, jobs and job logs.</td></tr>
+</table>
+
+<p>Two things fall out of that shape. The API is stateless apart from its Redis client, so it can be restarted without losing anything. And because the DB service is the only writer, a schema change is one process to restart rather than three.</p>
+
+<h2 id="events">The event API</h2>
+
+<p>The DB service takes one endpoint. Everything the dashboard and the workers do to the database is a JSON event posted to it.</p>
+
+<pre><code>POST http://localhost:8081/event
+Content-Type: application/json
+
+{
+  "method": "create",
+  "entity_name": "project",
+  "entity_data": {
+    "project_id": "9f1c...",
+    "user_id": "4a02...",
+    "name": "my-service",
+    "repo_url": "https://github.com/me/my-service"
+  }
+}</code></pre>
+
+<table>
+<tr><td>method</td><td><code>create</code>, <code>read</code>, <code>update</code>, <code>delete</code>, or <code>query</code>. A query also needs an <code>operation</code>.</td></tr>
+<tr><td>entity_name</td><td><code>user</code>, <code>project</code>, <code>job</code> or <code>job_log</code>. Anything else is rejected.</td></tr>
+<tr><td>entity_data</td><td>The entity, as JSON. Required on every method.</td></tr>
+</table>
+
+<p>The operations the dashboard uses: <code>user</code> has <code>sign_in</code>, <code>get_details</code> and <code>exists_by_email</code>; <code>project</code> has <code>get_by_user_id</code>, <code>get_details</code> and <code>get_by_repo_url</code>; <code>job</code> has <code>get_by_project_id</code>; <code>job_log</code> has <code>get_by_job_id</code>. The response body is whatever the action returned, so a query answers with rows and a create answers with <code>null</code>.</p>
+
+<h2 id="live">Live updates</h2>
+
+<p>Every write that resolves to a project is published to that project's channel after it lands.</p>
+
+<pre><code>GET http://localhost:8081/stream?project_id=&lt;project_id&gt;
+
+event: database-event
+data: {"method":"update","entity_name":"job","entity_data":{...},"result":null}</code></pre>
+
+<p>The dashboard opens one <code>EventSource</code> per project and patches its own state from those messages, so the job table and the log panel move without a refresh. If the stream drops it reconnects on its own, backing off from one second to thirty.</p>
+
+<p class="note">Channels are per project and hold ten messages, and publishing never blocks: a subscriber that falls ten behind loses messages rather than stalling a database write. The dashboard refetches on reconnect, which is what closes the gap.</p>
+
+<h2 id="data">Data model</h2>
+
+<p>Four tables, created by the DB service at startup if they are not there yet.</p>
+
+<table>
+<tr><td>user</td><td>id, created_at, email, username, password.</td></tr>
+<tr><td>projects</td><td>id, created_at, name, repo_url, user_id.</td></tr>
+<tr><td>jobs</td><td>id, created_at, finished_at, status, repo_url, commit_sha, project_id.</td></tr>
+<tr><td>job_logs</td><td>id, created_at, log_data, job_id. One row per flush, each line stamped with its RFC 3339 time.</td></tr>
+</table>
+
+<p><code>status</code> is an enum: <code>pending</code>, <code>running</code>, <code>passed</code>, <code>failed</code>, <code>cancelled</code>. The API creates a job as <code>pending</code>, the worker sets <code>running</code> when it picks it up and <code>passed</code> or <code>failed</code> when it finishes. Nothing sets <code>cancelled</code> yet.</p>
+
+<h2 id="status">Status</h2>
+
+<p>Working from the source today, and the parts that are not finished. The repository's last commit is 26 December 2026.</p>
+
+<h3>Rough edges worth knowing before you start</h3>
+<ul>
+<li>The dashboard calls the DB service at <code>http://localhost:8081</code> directly, and the DB service only allows the origin <code>http://localhost:8080</code>. Browse it at <code>localhost:8080</code> on the machine running the stack, not by IP from another one.</li>
+<li>Redis keyspace notifications are off in the bundled compose file, so the heartbeat requeue does nothing until you add <code>--notify-keyspace-events Ex</code>.</li>
+<li>There is no Dockerfile build step and no caching: a job runs in the image named in <code>.braceletci.yml</code>, every time from scratch.</li>
+</ul>
+
+<h3>Not built yet</h3>
+<ul>
+<li>Cancel, retry and re-run. <code>cancelled</code> is in the enum with nothing writing it.</li>
+<li>Teams and permissions: a project belongs to one user, and any signed-in user's dashboard shows their own.</li>
+<li>Artifacts, caches, services, matrix jobs, and a timeout per job.</li>
+<li>GitLab or Gitea webhooks. The webhook parser reads GitHub's push payload.</li>
+<li>Go tests, beyond the handful covering the DB service lookup. <code>go test ./...</code> has little to run.</li>
+<li>A license file. The README says MIT; the repository has no <code>LICENSE</code>.</li>
+</ul>
+
+<p>The Go side is about 3,200 lines across 35 files, and the dashboard is about 1,800 lines of TypeScript and React on top of MUI.</p>
+
+</div>
+
+<footer>
+  <div class="tear from-paper"></div>
+  <div class="wrap foot">
+    <span>BraceletCI &middot; Parth Sharma</span>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="https://github.com/partg952/bracelet-ci">GitHub</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="paper.js"></script>
+</body></html>
