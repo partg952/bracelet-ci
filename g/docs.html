@@ -78,8 +78,8 @@ footer a{color:var(--ink);margin-left:1.3em}
 
 
 .iso .node{transition:transform .25s ease;cursor:default}
-.iso .node:hover{animation:levitate 2.4s ease-in-out infinite}
-@keyframes levitate{0%{transform:translateY(-6px)}50%{transform:translateY(-17px)}100%{transform:translateY(-6px)}}
+.iso .node:hover{transform:translateY(-6px);animation:levitate 3.2s linear .25s infinite}
+@keyframes levitate{0%{transform:translateY(-6.0px)}6.25%{transform:translateY(-6.42px)}12.5%{transform:translateY(-7.61px)}18.75%{transform:translateY(-9.4px)}25.0%{transform:translateY(-11.5px)}31.25%{transform:translateY(-13.6px)}37.5%{transform:translateY(-15.39px)}43.75%{transform:translateY(-16.58px)}50.0%{transform:translateY(-17.0px)}56.25%{transform:translateY(-16.58px)}62.5%{transform:translateY(-15.39px)}68.75%{transform:translateY(-13.6px)}75.0%{transform:translateY(-11.5px)}81.25%{transform:translateY(-9.4px)}87.5%{transform:translateY(-7.61px)}93.75%{transform:translateY(-6.42px)}100%{transform:translateY(-6.0px)}}
 .iso .node:hover .top{fill:#e8f0f8;stroke:var(--blue)}
 .iso .node:hover .left{fill:#d3e1f2;stroke:var(--blue)}
 .iso .node:hover .right{fill:#c4d7ec;stroke:var(--blue)}
