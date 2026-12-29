@@ -104,15 +104,16 @@ footer a{color:var(--ink);margin-left:1.3em}
  .top .scale{display:none}
 }
 
-.iso .node{transition:transform .2s cubic-bezier(.2,.7,.3,1);cursor:default}
-.iso .node:hover{transform:translateY(-10px)}
+.iso .node{transition:transform .25s ease;cursor:default}
+.iso .node:hover{animation:levitate 2.4s ease-in-out infinite}
+@keyframes levitate{0%{transform:translateY(-6px)}50%{transform:translateY(-17px)}100%{transform:translateY(-6px)}}
 .iso .node:hover .top{fill:#e8f0f8;stroke:var(--blue)}
 .iso .node:hover .left{fill:#d3e1f2;stroke:var(--blue)}
 .iso .node:hover .right{fill:#c4d7ec;stroke:var(--blue)}
 .iso .node:hover .pname{fill:var(--blue)}
 .iso .node:hover .badge{stroke:var(--blue)}
 .iso .node:hover .pnum{fill:var(--blue)}
-@media (prefers-reduced-motion:reduce){.iso .node{transition:none}.iso .node:hover{transform:none}}
+@media (prefers-reduced-motion:reduce){.iso .node{transition:none}.iso .node:hover{animation:none;transform:translateY(-8px)}}
 .copy.ok{background:var(--blue);color:#fff;border-color:var(--blue)}
 :target{scroll-margin-top:16px}
 </style>
@@ -150,85 +151,93 @@ footer a{color:var(--ink);margin-left:1.3em}
 <div class="pad">
   <div class="figure">
     <p class="cap"><span><b>Fig. 1</b> &nbsp;the eight parts, in order</span><span>one push, left to right</span></p>
-    <svg class="iso" viewBox="0 0 880 430" role="img" aria-label="The eight parts in order">
+    <svg class="iso" viewBox="0 0 1120 424" role="img" aria-label="The eight parts in order">
       <g class="node">
-      <polygon class="top" points="64.0,74.0 114.0,49.0 64.0,24.0 14.0,49.0"/>
-      <polygon class="left" points="14.0,49.0 64.0,74.0 64.0,100.0 14.0,75.0"/>
-      <polygon class="right" points="64.0,74.0 114.0,49.0 114.0,75.0 64.0,100.0"/>
-      <circle class="badge" cx="24.0" cy="9.0" r="11"/>
-      <text class="pnum" x="24.0" y="13.0" text-anchor="middle">01</text>
-      <text class="pname" x="64.0" y="133.0" text-anchor="middle">GitHub</text>
-      <text class="psub" x="64.0" y="147.0" text-anchor="middle">push</text></g>
-      <path class="flow" d="M117.0 60.7 L104.0 96.7"/>
-      <path class="head" d="M104.0 96.7 l-8,-3 l1,7 z"/>
+      <polygon class="top" points="74.0,92.0 124.0,67.0 74.0,42.0 24.0,67.0"/>
+      <polygon class="left" points="24.0,67.0 74.0,92.0 74.0,118.0 24.0,93.0"/>
+      <polygon class="right" points="74.0,92.0 124.0,67.0 124.0,93.0 74.0,118.0"/>
+      <circle class="badge" cx="74.0" cy="16.0" r="11"/>
+      <text class="pnum" x="74.0" y="20.0" text-anchor="middle">01</text>
+      <text class="pname" x="74.0" y="151.0" text-anchor="middle">GitHub</text>
+      <text class="psub" x="74.0" y="165.0" text-anchor="middle">push</text>
+      </g>
+      <path class="flow" d="M129.0 70.0 L149.1 93.4"/>
+      <path class="head" d="M153.0 98.0 L143.7 94.2 L150.6 88.2 Z"/>
       <g class="node">
-      <polygon class="top" points="164.0,110.0 214.0,85.0 164.0,60.0 114.0,85.0"/>
-      <polygon class="left" points="114.0,85.0 164.0,110.0 164.0,136.0 114.0,111.0"/>
-      <polygon class="right" points="164.0,110.0 214.0,85.0 214.0,111.0 164.0,136.0"/>
-      <circle class="badge" cx="124.0" cy="45.0" r="11"/>
-      <text class="pnum" x="124.0" y="49.0" text-anchor="middle">02</text>
-      <text class="pname" x="164.0" y="169.0" text-anchor="middle">API service</text>
-      <text class="psub" x="164.0" y="183.0" text-anchor="middle">:8080</text></g>
-      <path class="flow" d="M217.0 96.7 L204.0 132.7"/>
-      <path class="head" d="M204.0 132.7 l-8,-3 l1,7 z"/>
+      <polygon class="top" points="208.0,126.0 258.0,101.0 208.0,76.0 158.0,101.0"/>
+      <polygon class="left" points="158.0,101.0 208.0,126.0 208.0,152.0 158.0,127.0"/>
+      <polygon class="right" points="208.0,126.0 258.0,101.0 258.0,127.0 208.0,152.0"/>
+      <circle class="badge" cx="208.0" cy="50.0" r="11"/>
+      <text class="pnum" x="208.0" y="54.0" text-anchor="middle">02</text>
+      <text class="pname" x="208.0" y="185.0" text-anchor="middle">API service</text>
+      <text class="psub" x="208.0" y="199.0" text-anchor="middle">:8080</text>
+      </g>
+      <path class="flow" d="M263.0 104.0 L283.1 127.4"/>
+      <path class="head" d="M287.0 132.0 L277.7 128.2 L284.6 122.2 Z"/>
       <g class="node">
-      <polygon class="top" points="264.0,146.0 314.0,121.0 264.0,96.0 214.0,121.0"/>
-      <polygon class="left" points="214.0,121.0 264.0,146.0 264.0,172.0 214.0,147.0"/>
-      <polygon class="right" points="264.0,146.0 314.0,121.0 314.0,147.0 264.0,172.0"/>
-      <circle class="badge" cx="224.0" cy="81.0" r="11"/>
-      <text class="pnum" x="224.0" y="85.0" text-anchor="middle">03</text>
-      <text class="pname" x="264.0" y="205.0" text-anchor="middle">Redis</text>
-      <text class="psub" x="264.0" y="219.0" text-anchor="middle">job_queue</text></g>
-      <path class="flow" d="M317.0 132.7 L304.0 168.7"/>
-      <path class="head" d="M304.0 168.7 l-8,-3 l1,7 z"/>
+      <polygon class="top" points="342.0,160.0 392.0,135.0 342.0,110.0 292.0,135.0"/>
+      <polygon class="left" points="292.0,135.0 342.0,160.0 342.0,186.0 292.0,161.0"/>
+      <polygon class="right" points="342.0,160.0 392.0,135.0 392.0,161.0 342.0,186.0"/>
+      <circle class="badge" cx="342.0" cy="84.0" r="11"/>
+      <text class="pnum" x="342.0" y="88.0" text-anchor="middle">03</text>
+      <text class="pname" x="342.0" y="219.0" text-anchor="middle">Redis</text>
+      <text class="psub" x="342.0" y="233.0" text-anchor="middle">job_queue</text>
+      </g>
+      <path class="flow" d="M397.0 138.0 L417.1 161.4"/>
+      <path class="head" d="M421.0 166.0 L411.7 162.2 L418.6 156.2 Z"/>
       <g class="node">
-      <polygon class="top" points="364.0,182.0 414.0,157.0 364.0,132.0 314.0,157.0"/>
-      <polygon class="left" points="314.0,157.0 364.0,182.0 364.0,208.0 314.0,183.0"/>
-      <polygon class="right" points="364.0,182.0 414.0,157.0 414.0,183.0 364.0,208.0"/>
-      <circle class="badge" cx="324.0" cy="117.0" r="11"/>
-      <text class="pnum" x="324.0" y="121.0" text-anchor="middle">04</text>
-      <text class="pname" x="364.0" y="241.0" text-anchor="middle">worker</text>
-      <text class="psub" x="364.0" y="255.0" text-anchor="middle">stateless</text></g>
-      <path class="flow" d="M417.0 168.7 L404.0 204.7"/>
-      <path class="head" d="M404.0 204.7 l-8,-3 l1,7 z"/>
+      <polygon class="top" points="476.0,194.0 526.0,169.0 476.0,144.0 426.0,169.0"/>
+      <polygon class="left" points="426.0,169.0 476.0,194.0 476.0,220.0 426.0,195.0"/>
+      <polygon class="right" points="476.0,194.0 526.0,169.0 526.0,195.0 476.0,220.0"/>
+      <circle class="badge" cx="476.0" cy="118.0" r="11"/>
+      <text class="pnum" x="476.0" y="122.0" text-anchor="middle">04</text>
+      <text class="pname" x="476.0" y="253.0" text-anchor="middle">worker</text>
+      <text class="psub" x="476.0" y="267.0" text-anchor="middle">stateless</text>
+      </g>
+      <path class="flow" d="M531.0 172.0 L551.1 195.4"/>
+      <path class="head" d="M555.0 200.0 L545.7 196.2 L552.6 190.2 Z"/>
       <g class="node">
-      <polygon class="top" points="464.0,218.0 514.0,193.0 464.0,168.0 414.0,193.0"/>
-      <polygon class="left" points="414.0,193.0 464.0,218.0 464.0,244.0 414.0,219.0"/>
-      <polygon class="right" points="464.0,218.0 514.0,193.0 514.0,219.0 464.0,244.0"/>
-      <circle class="badge" cx="424.0" cy="153.0" r="11"/>
-      <text class="pnum" x="424.0" y="157.0" text-anchor="middle">05</text>
-      <text class="pname" x="464.0" y="277.0" text-anchor="middle">docker</text>
-      <text class="psub" x="464.0" y="291.0" text-anchor="middle">one per job</text></g>
-      <path class="flow" d="M517.0 204.7 L504.0 240.7"/>
-      <path class="head" d="M504.0 240.7 l-8,-3 l1,7 z"/>
+      <polygon class="top" points="610.0,228.0 660.0,203.0 610.0,178.0 560.0,203.0"/>
+      <polygon class="left" points="560.0,203.0 610.0,228.0 610.0,254.0 560.0,229.0"/>
+      <polygon class="right" points="610.0,228.0 660.0,203.0 660.0,229.0 610.0,254.0"/>
+      <circle class="badge" cx="610.0" cy="152.0" r="11"/>
+      <text class="pnum" x="610.0" y="156.0" text-anchor="middle">05</text>
+      <text class="pname" x="610.0" y="287.0" text-anchor="middle">docker</text>
+      <text class="psub" x="610.0" y="301.0" text-anchor="middle">one per job</text>
+      </g>
+      <path class="flow" d="M665.0 206.0 L685.1 229.4"/>
+      <path class="head" d="M689.0 234.0 L679.7 230.2 L686.6 224.2 Z"/>
       <g class="node">
-      <polygon class="top" points="564.0,254.0 614.0,229.0 564.0,204.0 514.0,229.0"/>
-      <polygon class="left" points="514.0,229.0 564.0,254.0 564.0,280.0 514.0,255.0"/>
-      <polygon class="right" points="564.0,254.0 614.0,229.0 614.0,255.0 564.0,280.0"/>
-      <circle class="badge" cx="524.0" cy="189.0" r="11"/>
-      <text class="pnum" x="524.0" y="193.0" text-anchor="middle">06</text>
-      <text class="pname" x="564.0" y="313.0" text-anchor="middle">DB service</text>
-      <text class="psub" x="564.0" y="327.0" text-anchor="middle">:8081</text></g>
-      <path class="flow" d="M617.0 240.7 L604.0 276.7"/>
-      <path class="head" d="M604.0 276.7 l-8,-3 l1,7 z"/>
+      <polygon class="top" points="744.0,262.0 794.0,237.0 744.0,212.0 694.0,237.0"/>
+      <polygon class="left" points="694.0,237.0 744.0,262.0 744.0,288.0 694.0,263.0"/>
+      <polygon class="right" points="744.0,262.0 794.0,237.0 794.0,263.0 744.0,288.0"/>
+      <circle class="badge" cx="744.0" cy="186.0" r="11"/>
+      <text class="pnum" x="744.0" y="190.0" text-anchor="middle">06</text>
+      <text class="pname" x="744.0" y="321.0" text-anchor="middle">DB service</text>
+      <text class="psub" x="744.0" y="335.0" text-anchor="middle">:8081</text>
+      </g>
+      <path class="flow" d="M799.0 240.0 L819.1 263.4"/>
+      <path class="head" d="M823.0 268.0 L813.7 264.2 L820.6 258.2 Z"/>
       <g class="node">
-      <polygon class="top" points="664.0,290.0 714.0,265.0 664.0,240.0 614.0,265.0"/>
-      <polygon class="left" points="614.0,265.0 664.0,290.0 664.0,316.0 614.0,291.0"/>
-      <polygon class="right" points="664.0,290.0 714.0,265.0 714.0,291.0 664.0,316.0"/>
-      <circle class="badge" cx="624.0" cy="225.0" r="11"/>
-      <text class="pnum" x="624.0" y="229.0" text-anchor="middle">07</text>
-      <text class="pname" x="664.0" y="349.0" text-anchor="middle">PostgreSQL</text>
-      <text class="psub" x="664.0" y="363.0" text-anchor="middle">jobs, logs</text></g>
-      <path class="flow" d="M717.0 276.7 L704.0 312.7"/>
-      <path class="head" d="M704.0 312.7 l-8,-3 l1,7 z"/>
+      <polygon class="top" points="878.0,296.0 928.0,271.0 878.0,246.0 828.0,271.0"/>
+      <polygon class="left" points="828.0,271.0 878.0,296.0 878.0,322.0 828.0,297.0"/>
+      <polygon class="right" points="878.0,296.0 928.0,271.0 928.0,297.0 878.0,322.0"/>
+      <circle class="badge" cx="878.0" cy="220.0" r="11"/>
+      <text class="pnum" x="878.0" y="224.0" text-anchor="middle">07</text>
+      <text class="pname" x="878.0" y="355.0" text-anchor="middle">PostgreSQL</text>
+      <text class="psub" x="878.0" y="369.0" text-anchor="middle">jobs, logs</text>
+      </g>
+      <path class="flow" d="M933.0 274.0 L953.1 297.4"/>
+      <path class="head" d="M957.0 302.0 L947.7 298.2 L954.6 292.2 Z"/>
       <g class="node">
-      <polygon class="top" points="764.0,326.0 814.0,301.0 764.0,276.0 714.0,301.0"/>
-      <polygon class="left" points="714.0,301.0 764.0,326.0 764.0,352.0 714.0,327.0"/>
-      <polygon class="right" points="764.0,326.0 814.0,301.0 814.0,327.0 764.0,352.0"/>
-      <circle class="badge" cx="724.0" cy="261.0" r="11"/>
-      <text class="pnum" x="724.0" y="265.0" text-anchor="middle">08</text>
-      <text class="pname" x="764.0" y="385.0" text-anchor="middle">dashboard</text>
-      <text class="psub" x="764.0" y="399.0" text-anchor="middle">live over SSE</text></g>
+      <polygon class="top" points="1012.0,330.0 1062.0,305.0 1012.0,280.0 962.0,305.0"/>
+      <polygon class="left" points="962.0,305.0 1012.0,330.0 1012.0,356.0 962.0,331.0"/>
+      <polygon class="right" points="1012.0,330.0 1062.0,305.0 1062.0,331.0 1012.0,356.0"/>
+      <circle class="badge" cx="1012.0" cy="254.0" r="11"/>
+      <text class="pnum" x="1012.0" y="258.0" text-anchor="middle">08</text>
+      <text class="pname" x="1012.0" y="389.0" text-anchor="middle">dashboard</text>
+      <text class="psub" x="1012.0" y="403.0" text-anchor="middle">live over SSE</text>
+      </g>
     </svg>
   </div>
   <div class="install" id="install">
