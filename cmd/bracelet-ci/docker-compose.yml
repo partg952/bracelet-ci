@@ -3,7 +3,14 @@ version: "3.9"
 services:
   redis:
     image: redis:7-alpine
-    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}"]
+    # Ex: keyevent notifications for expired keys, so the API hears a dead
+    # worker's heartbeat expire and puts the job back on the queue.
+    command:
+      - redis-server
+      - --requirepass
+      - "${REDIS_PASSWORD}"
+      - --notify-keyspace-events
+      - Ex
     ports:
       - "6379:6379"
     restart: unless-stopped

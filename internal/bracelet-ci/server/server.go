@@ -28,6 +28,25 @@ var EmbeddedFrontend fs.FS
 
 const heartbeatPrefix = "heartbeat:"
 
+// dashboardMissingPage is served at / when the binary was built without a
+// compiled dashboard, which is the normal state of a plain `go build ./...`
+// from a clone.
+const dashboardMissingPage = `<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>BraceletCI</title></head>
+<body style="font-family: system-ui, sans-serif; max-width: 40rem; margin: 4rem auto; line-height: 1.6;">
+<h1>BraceletCI</h1>
+<p>This binary was built without the dashboard.</p>
+<p>The API itself is running: GitHub pushes are accepted at <code>POST /webhook</code>
+and workers register at <code>POST /worker/register</code>.</p>
+<p>To serve the dashboard, compile it into the binary:</p>
+<pre>make build</pre>
+<p>or run the container image, which builds the dashboard first:</p>
+<pre>docker compose up -d --build</pre>
+</body>
+</html>
+`
+
 type RepoInfo struct {
 	CloneUrl string `json:"clone_url"`
 }
@@ -50,6 +69,72 @@ type DBEvent struct {
 	EntityName string `json:"entity_name"`
 	Operation  string `json:"operation,omitempty"`
 	EntityData any    `json:"entity_data"`
+}
+
+// dashboardIndex returns the embedded dashboard's index.html, or false when
+// the binary carries no dashboard.
+func dashboardIndex() ([]byte, bool) {
+	if EmbeddedFrontend == nil {
+		return nil, false
+	}
+	indexFile, err := EmbeddedFrontend.Open("index.html")
+	if err != nil {
+		return nil, false
+	}
+	defer indexFile.Close()
+	content, err := io.ReadAll(indexFile)
+	if err != nil {
+		return nil, false
+	}
+	return content, true
+}
+
+func dashboardHandler(staticServer http.Handler) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if strings.HasPrefix(c.Request.URL.Path, "/assets/") {
+			staticServer.ServeHTTP(c.Writer, c.Request)
+			return
+		}
+		content, ok := dashboardIndex()
+		if !ok {
+			c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(dashboardMissingPage))
+			return
+		}
+		c.Data(http.StatusOK, "text/html; charset=utf-8", content)
+	}
+}
+
+// keyspaceNotificationsEnabled reports whether a Redis notify-keyspace-events
+// value delivers expired-key events, which is what the heartbeat watcher
+// subscribes to. Redis builds that value out of flag characters: E for
+// keyevent notifications, x for expired keys, and A as the alias for every
+// event class including x.
+func keyspaceNotificationsEnabled(value string) bool {
+	var keyevent, expired bool
+	for _, flag := range value {
+		switch flag {
+		case 'E':
+			keyevent = true
+		case 'x':
+			expired = true
+		case 'A':
+			expired = true
+		}
+	}
+	return keyevent && expired
+}
+
+func warnIfNotificationsOff(ctx context.Context, client *redis.Client) {
+	values, err := client.ConfigGet(ctx, "notify-keyspace-events").Result()
+	if err != nil {
+		log.Printf("[heartbeat] could not read Redis notify-keyspace-events: %v", err)
+		return
+	}
+	value := values["notify-keyspace-events"]
+	if keyspaceNotificationsEnabled(value) {
+		return
+	}
+	log.Printf("[heartbeat] WARNING: Redis notify-keyspace-events is %q, so expired heartbeats are never delivered and a job whose worker dies stays queued. Start Redis with --notify-keyspace-events Ex (the bundled compose files do).", value)
 }
 
 func watchExpiredHeartbeats(ctx context.Context, client *redis.Client, queue string) {
@@ -240,6 +325,7 @@ func Run() {
 	defer client.Close()
 
 	go watchExpiredHeartbeats(context.Background(), client, "job_queue")
+	go warnIfNotificationsOff(context.Background(), client)
 
 	r := gin.Default()
 
@@ -255,20 +341,7 @@ func Run() {
 	r.POST("/worker/register", workerRegisterHandler())
 	r.POST("/webhook", webhookHandler(dbServiceURL, client))
 
-	r.NoRoute(func(c *gin.Context) {
-		if strings.HasPrefix(c.Request.URL.Path, "/assets/") {
-			staticServer.ServeHTTP(c.Writer, c.Request)
-			return
-		}
-		indexFile, err := EmbeddedFrontend.Open("index.html")
-		if err != nil {
-			c.Status(http.StatusInternalServerError)
-			return
-		}
-		defer indexFile.Close()
-		content, _ := io.ReadAll(indexFile)
-		c.Data(http.StatusOK, "text/html; charset=utf-8", content)
-	})
+	r.NoRoute(dashboardHandler(staticServer))
 
 	log.Printf("[server] listening on :8080")
 	r.Run(":8080")

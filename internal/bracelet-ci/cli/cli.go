@@ -122,6 +122,10 @@ var upCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
+		if data, err := os.ReadFile(composePath); err == nil && !strings.Contains(string(data), "notify-keyspace-events") {
+			log.Printf("[up] warning: %s starts Redis without --notify-keyspace-events, so a job whose worker dies will not be re-queued.", composePath)
+			log.Printf("[up] re-run `bracelet-ci init` after removing that file to get the current compose file.")
+		}
 
 		log.Printf("Starting Redis and Postgres...")
 		if host != "" && host != "localhost" {

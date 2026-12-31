@@ -19,7 +19,16 @@ x-app: &app
 services:
   redis:
     image: redis:7-alpine
-    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD is required}"]
+    # Ex: keyevent notifications for expired keys. The API watches
+    # __keyevent@*__:expired and re-queues the job whose heartbeat key expired,
+    # which is how a job whose worker died gets picked up again. Without the
+    # flag the job is stranded on the queue forever.
+    command:
+      - redis-server
+      - --requirepass
+      - ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+      - --notify-keyspace-events
+      - Ex
     ports: ["6379:6379"]
     volumes: ["redisdata:/data"]
     restart: unless-stopped

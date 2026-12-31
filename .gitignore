@@ -11,7 +11,11 @@
 *.hex
 /bin/
 /sbin/
-cmd/bracelet-ci/frontend_dist/
+# The compiled dashboard is embedded with //go:embed, so the directory has to
+# exist for a plain `go build ./...` to work on a fresh clone. Only the
+# placeholder is tracked; `make dashboard` fills it with a real build.
+cmd/bracelet-ci/frontend_dist/*
+!cmd/bracelet-ci/frontend_dist/.gitkeep
 
 # Test binary, built with `go test -c`
 *.test
