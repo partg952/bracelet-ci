@@ -7,3 +7,5 @@ bin
 *.md
 .env
 docker-compose*.yml
+# cmd/bracelet-ci embeds this one into the binary, so the build context needs it.
+!cmd/bracelet-ci/docker-compose.yml

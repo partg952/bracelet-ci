@@ -116,6 +116,32 @@ Examples of events include:
 Writes are processed through events, while relational reads are served synchronously by the DB Service.
 
 
+## Building and running
+
+The dashboard is the React app in `frontend/`, compiled into the `bracelet-ci`
+binary through `//go:embed frontend_dist`.
+
+A fresh clone builds with the Go toolchain alone, no Node required:
+
+```sh
+go build ./...
+```
+
+Git tracks `cmd/bracelet-ci/frontend_dist` only through a `.gitkeep`, so the
+embed always has a directory to walk and the API serves a short "this binary
+was built without the dashboard" page at `/` until a dashboard is built in. To
+build the binaries with the real dashboard embedded:
+
+```sh
+make build   # npm ci + vite build, then the three binaries into bin/
+```
+
+`make build-go` builds only the Go binaries, embedding whatever is already in
+`cmd/bracelet-ci/frontend_dist`; `make test` runs the Go tests. To run the whole
+stack in containers instead, see [docs/docker.md](docs/docker.md).
+
+---
+
 ## 📄 License
 
 MIT

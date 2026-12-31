@@ -17,6 +17,12 @@ The dashboard is served by `api` on 8080 but it calls the DB service directly
 from the browser on 8081, so both ports have to be reachable from the machine
 you browse from.
 
+Redis runs with `--notify-keyspace-events Ex`. The API watches
+`__keyevent@*__:expired` and re-queues a job when that job's heartbeat key
+expires, which is how a job whose worker died gets picked up again; without the
+flag the job sits on the queue forever. The API logs a warning at startup if
+the flag is missing.
+
 ## Quick start
 
 ```sh
@@ -87,7 +93,10 @@ The image is a three-stage build: Node builds the React dashboard, Go builds
 `bracelet-ci`, `bracelet-db-service` and `bracelet-worker`, and the runtime
 image carries only the binaries it needs. The dashboard is compiled into the
 API binary through `//go:embed frontend_dist`, so there is no separate web
-server and no static files on disk.
+server and no static files on disk. The repository tracks that directory only
+with a `.gitkeep`, which is what lets `go build ./...` work on a clone without
+Node; the image build replaces the directory contents with the compiled
+dashboard.
 
 `docker build --target app -t braceletci:local .` builds the host side;
 `--target worker` builds the worker.
